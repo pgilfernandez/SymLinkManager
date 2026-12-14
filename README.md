@@ -22,11 +22,11 @@ The status bar reports inaccessible paths. If results are missing, check macOS P
 
 ## Link two existing folders
 
-In the new link dialog, select the existing folders option. First choose the folder containing the files you want to use. Then choose the folder whose path should open those files. Review both paths, the backup location and the list of items before confirming.
+In the new link dialog, select the existing folders option. First choose the folder containing the files you want to use. Then choose the folder whose path should open those files. Review the paths and the list of top-level items, including hidden files.
 
-On supported file systems, the app atomically swaps the second folder with a symbolic link. Both paths now access the first folder. The previous second folder remains beside the link as a separate backup, including hidden files. Contents are never merged. For example, an existing `.htaccess` in the backup will no longer apply at the linked path.
+**Confirming permanently deletes the second folder’s contents**, including subfolders and hidden files such as `.htaccess`. There is no backup or Trash recovery. Both paths then access the first folder. Removing the link later does not restore deleted files.
 
-To undo the change, remove only the link and rename the backup to the previous folder name. Edits made through the link remain in the first folder.
+The app atomically exchanges the second folder with a symbolic link before deleting the displaced directory. If cleanup fails, the app reports the remaining location.
 
 ## Tests
 
@@ -40,4 +40,4 @@ If the selected Command Line Tools lack XCTest, use Xcode for this command.
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
 ```
 
-Tests use temporary directories to cover relative and broken links, Library exclusion, overwrite protection, target preservation, folder validation and backup recovery.
+Tests use temporary directories to cover relative and broken links, Library exclusion, overwrite protection, target preservation, folder validation and permanent removal of replaced contents.

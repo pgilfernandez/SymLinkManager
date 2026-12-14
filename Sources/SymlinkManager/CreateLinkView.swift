@@ -28,20 +28,21 @@ struct CreateLinkView: View {
             if let plan {
                 Text("Al abrir esta ruta accederás a la carpeta original").bold()
                 Text(plan.link.path + " → " + plan.original.path)
-                Text("La carpeta sustituida se moverá completa a este respaldo").bold()
-                Text(plan.backup.path).textSelection(.enabled)
-                Text("Sus elementos (\(plan.contents.count)) quedarán fuera de la ruta activa. No se fusionarán los contenidos.")
+                Label("Eliminación permanente", systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.red).bold()
+                Text("Se eliminará todo el contenido de esta carpeta, incluidas las subcarpetas y los archivos ocultos. No habrá copia de seguridad ni se usará la Papelera.")
+                Text(plan.link.path).bold().textSelection(.enabled)
+                Text("Elementos en el primer nivel (\(plan.contents.count))")
                 if !plan.contents.isEmpty {
                     ScrollView {
                         Text(plan.contents.joined(separator: "\n")).textSelection(.enabled)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }.frame(height: 90)
                 }
-                Text("Para deshacerlo, elimina solo el enlace y devuelve al respaldo el nombre original.").font(.callout)
             } else if existing {
                 folder("Carpeta original · conserva los archivos activos", $target)
                 folder("Carpeta que se sustituirá por un enlace", $directory)
-                Text("Ambas rutas abrirán la carpeta original. Podrás revisar el respaldo antes de confirmar.").foregroundStyle(.secondary)
+                Text("Ambas rutas abrirán la carpeta original. Revisa qué se eliminará antes de confirmar.").foregroundStyle(.secondary)
             } else {
                 Form {
                     TextField("Nombre del enlace", text: $name)
@@ -70,7 +71,7 @@ struct CreateLinkView: View {
                 Button("Cancelar") { dismiss() }.keyboardShortcut(.cancelAction)
                 if plan != nil {
                     Button("Volver") { plan = nil; error = nil }
-                    Button("Respaldar y vincular", role: .destructive) { create() }
+                    Button("Eliminar contenido y vincular", role: .destructive) { create() }
                 } else {
                     Button(existing ? "Revisar cambios…" : "Crear enlace") { create() }
                         .keyboardShortcut(.defaultAction)
@@ -118,7 +119,14 @@ struct CreateLinkView: View {
                     self.plan = try FolderLink(original: target, link: directory)
                     return
                 }
-                link = try plan.apply()
+                let result = try plan.apply()
+                link = result.link
+                if let warning = result.warning {
+                    let alert = NSAlert()
+                    alert.messageText = "Eliminación incompleta"
+                    alert.informativeText = warning
+                    alert.runModal()
+                }
             } else {
                 link = try SymlinkService.create(name: name, directory: directory, target: target)
             }

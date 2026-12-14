@@ -4,7 +4,6 @@ import Darwin
 public struct FolderLink {
     public let original: URL
     public let link: URL
-    public let backup: URL
     public let contents: [String]
     private let identities: [UInt64]
 
@@ -58,25 +57,36 @@ public struct FolderLink {
             }
         }
         contents = try fm.contentsOfDirectory(atPath: self.link.path).sorted()
-        backup = self.link.deletingLastPathComponent().appendingPathComponent("Respaldo-\(UUID().uuidString.prefix(8))", isDirectory: false)
     }
 
-    public func apply() throws -> SymbolicLink {
+    public func apply() throws -> (link: SymbolicLink, warning: String?) {
         let current = try FolderLink(original: original, link: link)
         guard current.identities == identities, current.contents == contents else {
             throw Failure("Las carpetas han cambiado. Revisa la vista previa de nuevo.")
         }
-        // Stage the link at the backup path, then exchange both entries atomically.
+        // Install the link before removing any files so a failed swap preserves both folders.
+        let staging = link.deletingLastPathComponent()
+            .appendingPathComponent(".SymlinkManager-\(UUID().uuidString)", isDirectory: false)
         let fm = FileManager.default
-        try fm.createSymbolicLink(atPath: backup.path, withDestinationPath: original.path)
-        guard renamex_np(backup.path, link.path, UInt32(RENAME_SWAP)) == 0 else {
+        try fm.createSymbolicLink(atPath: staging.path, withDestinationPath: original.path)
+        guard renamex_np(staging.path, link.path, UInt32(RENAME_SWAP)) == 0 else {
             let code = errno
-            if (try? fm.destinationOfSymbolicLink(atPath: backup.path)) == original.path {
-                try? SymlinkService.remove(backup)
+            if (try? fm.destinationOfSymbolicLink(atPath: staging.path)) == original.path {
+                try? SymlinkService.remove(staging)
             }
             throw Failure("No se pudo intercambiar la carpeta y el enlace. " + String(cString: strerror(code)))
         }
-        return SymbolicLink(url: URL(fileURLWithPath: link.path, isDirectory: false),
-                            destination: original.path, destinationExists: true)
+        let installed = SymbolicLink(url: URL(fileURLWithPath: link.path, isDirectory: false),
+                                     destination: original.path, destinationExists: true)
+        do {
+            guard try Self.identity(staging) == Array(identities.suffix(2)),
+                  try fm.contentsOfDirectory(atPath: staging.path).sorted() == contents else {
+                throw Failure("La carpeta cambió durante la operación.")
+            }
+            try fm.removeItem(at: staging)
+            return (installed, nil)
+        } catch {
+            return (installed, "Enlace creado. No se pudo completar la eliminación en \(staging.path). \(error.localizedDescription)")
+        }
     }
 }
