@@ -1,6 +1,6 @@
 # SymlinkManager
 
-A native macOS 13+ app built with SwiftUI and AppKit, with no external dependencies. The interface is in Spanish.
+A native macOS 13+ app built with SwiftUI and AppKit, with no external dependencies. The app follows the primary macOS language automatically. It supports Arabic, Bengali, Chinese (Simplified), English, French, German, Hindi, Italian, Portuguese and Spanish. Other languages fall back to English.
 
 ## Build and run
 

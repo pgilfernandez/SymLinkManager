@@ -18,13 +18,13 @@ public struct FolderLink {
         guard attrs[.type] as? FileAttributeType == .typeDirectory,
               let device = attrs[.systemNumber] as? NSNumber,
               let inode = attrs[.systemFileNumber] as? NSNumber else {
-            throw Failure("Selecciona una carpeta real en lugar de \(url.path).")
+            throw Failure(L("Choose a real folder instead of %@.", url.path))
         }
         return [device.uint64Value, inode.uint64Value]
     }
 
     private static func canonical(_ url: URL) throws -> URL {
-        guard let path = realpath(url.path, nil) else { throw Failure("No se puede acceder a " + url.path) }
+        guard let path = realpath(url.path, nil) else { throw Failure(L("Cannot access %@.", url.path)) }
         defer { free(path) }
         return URL(fileURLWithPath: String(cString: path), isDirectory: true)
     }
@@ -40,7 +40,7 @@ public struct FolderLink {
             var current = folder
             while true {
                 if try Self.identity(current) == other {
-                    throw Failure("Las carpetas deben ser distintas y ninguna puede estar dentro de la otra.")
+                    throw Failure(L("Choose distinct folders that are not nested."))
                 }
                 if current.path == "/" { break }
                 current.deleteLastPathComponent()
@@ -48,12 +48,12 @@ public struct FolderLink {
         }
         guard self.link.path != "/", try Self.identity(fm.homeDirectoryForCurrentUser) != b,
               try Self.identity(self.link.deletingLastPathComponent()).first == b.first else {
-            throw Failure("No se puede sustituir la carpeta de usuario ni la raíz de un volumen.")
+            throw Failure(L("Cannot replace the home folder or a volume root."))
         }
         for item in try fm.contentsOfDirectory(at: self.original, includingPropertiesForKeys: [.isSymbolicLinkKey]) {
             if try item.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == true,
                (try? Self.identity(item.resolvingSymlinksInPath())) == b {
-                throw Failure("El enlace «\(item.lastPathComponent)» ya apunta a la carpeta que quieres sustituir. Elimina primero ese enlace para evitar un bucle.")
+                throw Failure(L("Remove the link “%@” first to avoid a loop.", item.lastPathComponent))
             }
         }
         contents = try fm.contentsOfDirectory(atPath: self.link.path).sorted()
@@ -62,7 +62,7 @@ public struct FolderLink {
     public func apply() throws -> (link: SymbolicLink, warning: String?) {
         let current = try FolderLink(original: original, link: link)
         guard current.identities == identities, current.contents == contents else {
-            throw Failure("Las carpetas han cambiado. Revisa la vista previa de nuevo.")
+            throw Failure(L("Folders changed. Review the preview again."))
         }
         // Install the link before removing any files so a failed swap preserves both folders.
         let staging = link.deletingLastPathComponent()
@@ -74,19 +74,19 @@ public struct FolderLink {
             if (try? fm.destinationOfSymbolicLink(atPath: staging.path)) == original.path {
                 try? SymlinkService.remove(staging)
             }
-            throw Failure("No se pudo intercambiar la carpeta y el enlace. " + String(cString: strerror(code)))
+            throw Failure(L("Could not swap the folder and link. %@", String(cString: strerror(code))))
         }
         let installed = SymbolicLink(url: URL(fileURLWithPath: link.path, isDirectory: false),
                                      destination: original.path, destinationExists: true)
         do {
             guard try Self.identity(staging) == Array(identities.suffix(2)),
                   try fm.contentsOfDirectory(atPath: staging.path).sorted() == contents else {
-                throw Failure("La carpeta cambió durante la operación.")
+                throw Failure(L("The folder changed during the operation."))
             }
             try fm.removeItem(at: staging)
             return (installed, nil)
         } catch {
-            return (installed, "Enlace creado. No se pudo completar la eliminación en \(staging.path). \(error.localizedDescription)")
+            return (installed, L("Link created. Deletion incomplete at %@. %@", staging.path, error.localizedDescription))
         }
     }
 }

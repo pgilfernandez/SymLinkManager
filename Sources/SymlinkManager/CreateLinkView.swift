@@ -14,10 +14,10 @@ struct CreateLinkView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("Nuevo enlace simbólico").font(.title2)
-            Picker("Modalidad", selection: $existing) {
-                Text("Enlace nuevo").tag(false)
-                Text("Vincular carpetas existentes").tag(true)
+            Text(L("New Symbolic Link")).font(.title2)
+            Picker(L("Mode"), selection: $existing) {
+                Text(L("New Link")).tag(false)
+                Text(L("Link Existing Folders")).tag(true)
             }.pickerStyle(.segmented).labelsHidden()
             .onChange(of: existing) { _ in
                 name = ""
@@ -27,13 +27,13 @@ struct CreateLinkView: View {
                 plan = nil
             }
             if let plan {
-                Text("Al abrir esta ruta accederás a la carpeta original").bold()
+                Text(L("This path will open the original folder")).bold()
                 Text(plan.link.path + " → " + plan.original.path)
-                Label("Eliminación permanente", systemImage: "exclamationmark.triangle.fill")
+                Label(L("Permanent deletion"), systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.red).bold()
-                Text("Se eliminará todo el contenido de esta carpeta, incluidas las subcarpetas y los archivos ocultos. No habrá copia de seguridad ni se usará la Papelera.")
+                Text(L("All contents, including subfolders and hidden files, will be permanently deleted without a backup or Trash recovery."))
                 Text(plan.link.path).bold().textSelection(.enabled)
-                Text("Elementos en el primer nivel (\(plan.contents.count))")
+                Text(L("Top-level items (%@)", plan.contents.count))
                 if !plan.contents.isEmpty {
                     ScrollView {
                         Text(plan.contents.joined(separator: "\n")).textSelection(.enabled)
@@ -41,54 +41,54 @@ struct CreateLinkView: View {
                     }.frame(height: 90)
                 }
             } else if existing {
-                TextField("Nombre en la tabla (opcional)", text: $name,
-                          prompt: Text(target?.lastPathComponent ?? "Nombre de la carpeta original"))
+                TextField(L("Display name (optional)"), text: $name,
+                          prompt: Text(target?.lastPathComponent ?? L("Original folder name")))
                     .textFieldStyle(.roundedBorder)
-                Text("El nombre solo cambia cómo se muestra el enlace en la tabla.").font(.caption)
-                folder("Carpeta original · conserva los archivos activos", $target)
-                folder("Carpeta que se sustituirá por un enlace", $directory)
-                Text("Ambas rutas abrirán la carpeta original. Revisa qué se eliminará antes de confirmar.").foregroundStyle(.secondary)
+                Text(L("This name only affects the table.")).font(.caption)
+                folder(L("Original folder · files to keep"), $target)
+                folder(L("Folder to replace with a link"), $directory)
+                Text(L("Both paths will open the original folder. Review deletions before confirming.")).foregroundStyle(.secondary)
             } else {
                 Form {
-                    TextField("Nombre del enlace (opcional)", text: $name, prompt: Text(target?.lastPathComponent ?? "Nombre del destino"))
+                    TextField(L("Link name (optional)"), text: $name, prompt: Text(target?.lastPathComponent ?? L("Target name")))
                     HStack {
-                        Text("Carpeta del enlace")
+                        Text(L("Link folder"))
                         Spacer()
-                        Button("Seleccionar…") { directory = choose(directoryOnly: true) ?? directory }
-                            .help("Elegir dónde se creará el nuevo enlace.")
+                        Button(L("Choose…")) { directory = choose(directoryOnly: true) ?? directory }
+                            .help(L("Choose where to create the link."))
                     }
-                    Text(directory?.path ?? "Sin seleccionar").foregroundStyle(.secondary).textSelection(.enabled)
+                    Text(directory?.path ?? L("Not selected")).foregroundStyle(.secondary).textSelection(.enabled)
                     HStack {
-                        Text("Destino (archivo o carpeta)")
+                        Text(L("Target (file or folder)"))
                         Spacer()
-                        Button("Seleccionar…") {
+                        Button(L("Choose…")) {
                             if let chosen = choose(directoryOnly: false) {
                                 target = chosen
                             }
                         }
-                            .help("Elegir el archivo o la carpeta que abrirá el enlace.")
+                            .help(L("Choose the file or folder to open."))
                     }
-                    Text(target?.path ?? "Sin seleccionar").foregroundStyle(.secondary).textSelection(.enabled)
+                    Text(target?.path ?? L("Not selected")).foregroundStyle(.secondary).textSelection(.enabled)
                 }
             }
             if let error { Text(error).foregroundStyle(.red).textSelection(.enabled) }
             HStack {
                 Spacer()
-                Button("Cancelar") { dismiss() }.keyboardShortcut(.cancelAction)
-                    .help("Cerrar el formulario sin crear el enlace.")
+                Button(L("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
+                    .help(L("Close without creating a link."))
                 if plan != nil {
-                    Button("Volver") { plan = nil; error = nil }
-                        .help("Cambiar las carpetas o el nombre antes de vincular.")
-                    Button("Eliminar contenido y vincular", role: .destructive) { create() }
-                        .help("Borrar definitivamente el contenido de la segunda carpeta y sustituirla por un enlace.")
+                    Button(L("Back")) { plan = nil; error = nil }
+                        .help(L("Change the folders or name."))
+                    Button(L("Delete Contents and Link"), role: .destructive) { create() }
+                        .help(L("Permanently delete the second folder’s contents and replace it with a link."))
                 } else {
-                    Button(existing ? "Revisar cambios…" : "Crear enlace") { create() }
+                    Button(existing ? L("Review Changes…") : L("Create Link")) { create() }
                         .keyboardShortcut(.defaultAction)
                         .disabled(directory == nil || target == nil)
-                        .help(existing ? "Ver qué se eliminará antes de confirmar." : "Crear el enlace en la carpeta elegida sin sobrescribir archivos.")
+                        .help(existing ? L("Check what will be deleted.") : L("Create a link without overwriting files."))
                 }
             }
-        }.padding(24).frame(width: 560)
+        }.padding(24).frame(width: 620)
     }
 
     private func folder(_ title: String, _ path: Binding<URL?>) -> some View {
@@ -96,27 +96,27 @@ struct CreateLinkView: View {
             HStack {
                 Text(title).bold()
                 Spacer()
-                Button("Seleccionar…") {
+                Button(L("Choose…")) {
                     if let url = choose(directoryOnly: true) {
                         path.wrappedValue = url
                         error = nil
                     }
                 }
-                    .help("Seleccionar: " + title)
+                    .help(L("Choose %@", title))
             }
-            Text(path.wrappedValue?.path ?? "Sin seleccionar").foregroundStyle(.secondary)
+            Text(path.wrappedValue?.path ?? L("Not selected")).foregroundStyle(.secondary)
         }
     }
 
     private func choose(directoryOnly: Bool) -> URL? {
         let panel = NSOpenPanel()
-        panel.title = directoryOnly ? "Selecciona la carpeta del enlace" : "Selecciona el destino"
+        panel.title = directoryOnly ? L("Choose a folder") : L("Choose the target")
         panel.canChooseDirectories = true
         panel.canChooseFiles = !directoryOnly
         panel.allowsMultipleSelection = false
         panel.showsHiddenFiles = true
         panel.resolvesAliases = false
-        panel.prompt = "Seleccionar"
+        panel.prompt = L("Choose")
         return panel.runModal() == .OK ? panel.url : nil
     }
 
@@ -134,7 +134,7 @@ struct CreateLinkView: View {
                 link = result.link
                 if let warning = result.warning {
                     let alert = NSAlert()
-                    alert.messageText = "Eliminación incompleta"
+                    alert.messageText = L("Incomplete deletion")
                     alert.informativeText = warning
                     alert.runModal()
                 }

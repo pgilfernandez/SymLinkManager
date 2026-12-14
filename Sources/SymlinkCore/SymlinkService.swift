@@ -21,8 +21,8 @@ public enum LinkError: LocalizedError {
     case invalidName
     public var errorDescription: String? {
         switch self {
-        case .notSymbolicLink: return "La ruta ya no es un enlace simbólico. No se ha eliminado nada."
-        case .invalidName: return "Introduce un nombre válido, sin barras y distinto de . o .. ."
+        case .notSymbolicLink: return L("No longer a symbolic link. Nothing was deleted.")
+        case .invalidName: return L("Enter a name without slashes, other than . or ..")
         }
     }
 }

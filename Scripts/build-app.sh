@@ -16,6 +16,7 @@ swift build -c release
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp .build/release/SymlinkManager "$app/Contents/MacOS/SymlinkManager.new"
 mv -f "$app/Contents/MacOS/SymlinkManager.new" "$app/Contents/MacOS/SymlinkManager"
+cp -R Sources/SymlinkCore/Resources/*.lproj "$app/Contents/Resources/"
 cp Assets/AppIcon.icns "$app/Contents/Resources/"
 cp Assets/Info.plist "$app/Contents/"
 codesign --force --sign - "$app"

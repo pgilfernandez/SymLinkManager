@@ -17,6 +17,7 @@ struct SymlinkManagerApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView(store: store)
+                .environment(\.layoutDirection, AppLanguage.current == "ar" ? .rightToLeft : .leftToRight)
                 .frame(minWidth: 850, minHeight: 480)
         }
     }
@@ -26,7 +27,7 @@ struct SymlinkManagerApp: App {
 final class LinkStore: ObservableObject {
     @Published var links: [SymbolicLink] = []
     @Published var scanning = false
-    @Published var status = "Escanea tu carpeta de usuario para encontrar enlaces simbólicos."
+    @Published var status = ""
     @Published var error: String?
     private var scanTask: Task<Void, Never>?
 
@@ -38,7 +39,7 @@ final class LinkStore: ObservableObject {
     }
 
     private func updateStatus() {
-        status = links.isEmpty ? "Crea un enlace, añade uno existente o escanea tu carpeta de usuario." : "Enlaces disponibles: \(links.count)"
+        status = links.isEmpty ? L("Create a link, add an existing one or scan your home folder.") : L("Available links: %@", links.count)
     }
 
     func register(_ link: SymbolicLink, name: String, createdByApp: Bool = false) {
@@ -50,7 +51,7 @@ final class LinkStore: ObservableObject {
     func scan(includeLibrary: Bool) {
         guard !scanning else { return }
         scanning = true
-        status = "Escaneando \(FileManager.default.homeDirectoryForCurrentUser.path)…"
+        status = L("Scanning %@…", FileManager.default.homeDirectoryForCurrentUser.path)
         let home = FileManager.default.homeDirectoryForCurrentUser
         let worker = Task.detached(priority: .userInitiated) {
             SymlinkService.scan(home: home, includeLibrary: includeLibrary)
@@ -59,9 +60,9 @@ final class LinkStore: ObservableObject {
             let result = await withTaskCancellationHandler(operation: { await worker.value }, onCancel: { worker.cancel() })
             links = registry.load(merging: result.links)
             scanning = false
-            status = "\(links.count) enlaces · \(result.inaccessiblePaths.count) rutas no accesibles"
-                + (result.cancelled ? " · Escaneo cancelado (resultados parciales)" : "")
-                + (result.inaccessiblePaths.isEmpty ? "" : ". Revisa los permisos de privacidad de macOS si faltan resultados.")
+            status = L("Links: %@ · Inaccessible paths: %@", links.count, result.inaccessiblePaths.count)
+                + (result.cancelled ? " · " + L("Scan canceled (partial results)") : "")
+                + (result.inaccessiblePaths.isEmpty ? "" : ". " + L("Check macOS privacy permissions for missing results."))
         }
     }
 
@@ -118,11 +119,11 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Button { store.scan(includeLibrary: includeLibrary) } label: {
-                    Label("Escanear carpeta de usuario", systemImage: "magnifyingglass")
+                    Label(L("Scan Home Folder"), systemImage: "magnifyingglass")
                 }
                     .disabled(store.scanning)
-                    .help("Buscar enlaces simbólicos en tu carpeta de usuario, incluidos los ocultos.")
-                Button("Añadir enlace existente…") {
+                    .help(L("Find links in your home folder, including hidden ones."))
+                Button(L("Add Existing Link…")) {
                     let panel = NSOpenPanel()
                     panel.resolvesAliases = false
                     panel.canChooseDirectories = true
@@ -132,63 +133,63 @@ struct ContentView: View {
                     do {
                         let link = try SymlinkService.inspect(url)
                         editName(link)
-                    } catch { store.error = "Selecciona un enlace simbólico accesible." }
+                    } catch { store.error = L("Choose an accessible symbolic link.") }
                 }.disabled(store.scanning)
-                    .help("Guardar en la lista un enlace que ya existe en el disco.")
-                Toggle("Incluir ~/Library", isOn: $includeLibrary).disabled(store.scanning)
-                    .help("Incluir la carpeta Library del usuario en el próximo escaneo.")
+                    .help(L("Save an existing link to the list."))
+                Toggle(L("Include ~/Library"), isOn: $includeLibrary).disabled(store.scanning)
+                    .help(L("Include the user Library in the next scan."))
                 if store.scanning {
                     ProgressView().controlSize(.small)
-                    Button("Cancelar") { store.cancel() }
-                        .help("Detener el escaneo y mostrar los resultados encontrados.")
+                    Button(L("Cancel")) { store.cancel() }
+                        .help(L("Stop scanning and show partial results."))
                 }
                 Spacer()
             }
             Table(filtered, selection: $selection, sortOrder: $sortOrder) {
-                TableColumn("Nombre del enlace", value: \.name) { link in
+                TableColumn(L("Link Name"), value: \.name) { link in
                     HStack {
                         Circle().fill(link.destinationExists ? Color.green : Color.red).frame(width: 9, height: 9)
-                            .accessibilityLabel(link.destinationExists ? "Destino existente" : "Destino roto o inaccesible")
+                            .accessibilityLabel(link.destinationExists ? L("Target exists") : L("Broken or inaccessible"))
                         Text(link.name)
                     }
-                    .help(link.destinationExists ? "El destino existe" : "El destino está roto o no es accesible")
+                    .help(link.destinationExists ? L("Target exists") : L("Broken or inaccessible"))
                 }.width(min: 180, ideal: 220)
-                TableColumn("Ruta del enlace", value: \.url.path) { link in Text(link.url.path).help(link.url.path) }
-                TableColumn("Ruta de destino", value: \.destination) { link in Text(link.destination).help(link.destination) }
+                TableColumn(L("Link Path"), value: \.url.path) { link in Text(link.url.path).help(link.url.path) }
+                TableColumn(L("Target Path"), value: \.destination) { link in Text(link.destination).help(link.destination) }
             }
             HStack {
-                Toggle("Solo creados con la app", isOn: $onlyCreated)
+                Toggle(L("Created by this app only"), isOn: $onlyCreated)
                     .toggleStyle(.checkbox)
                     .onChange(of: onlyCreated) { _ in selection = nil }
-                    .help("Los enlaces guardados antes de esta versión no tienen un origen registrado.")
+                    .help(L("Older versions did not track link origins."))
                 Divider().frame(height: 14)
-                Label("Destino existente", systemImage: "circle.fill").foregroundStyle(.green)
-                Label("Roto o inaccesible", systemImage: "circle.fill").foregroundStyle(.red)
+                Label(L("Target exists"), systemImage: "circle.fill").foregroundStyle(.green)
+                Label(L("Broken or inaccessible"), systemImage: "circle.fill").foregroundStyle(.red)
                 Spacer()
-                Button("Comprobar destinos") { store.refresh() }.disabled(store.scanning)
-                    .help("Actualizar el estado de los enlaces conocidos sin volver a escanear.")
+                Button(L("Check Targets")) { store.refresh() }.disabled(store.scanning)
+                    .help(L("Refresh link status without scanning again."))
             }.font(.caption)
             Text(store.status).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
         }
         .padding()
-        .searchable(text: $query, prompt: "Filtrar por nombre o ruta")
+        .searchable(text: $query, prompt: L("Filter by name or path"))
         .navigationTitle("SymlinkManager")
         .toolbar {
             Button {
                 if let selected { editName(selected) }
-            } label: { Label("Guardar con nombre…", systemImage: "pencil") }
-            .help("Cambiar el nombre en la tabla y recordar al abrir")
+            } label: { Label(L("Save As…"), systemImage: "pencil") }
+            .help(L("Edit and remember the display name."))
             .disabled(selected == nil || store.scanning)
-            Button { creating = true } label: { Label("Nuevo enlace", systemImage: "plus") }.disabled(store.scanning)
-                .help("Crear un enlace simbólico o vincular dos carpetas existentes.")
+            Button { creating = true } label: { Label(L("New Link"), systemImage: "plus") }.disabled(store.scanning)
+                .help(L("Create a symbolic link or link two existing folders."))
             Button {
                 if let selected { NSWorkspace.shared.activateFileViewerSelecting([selected.url]) }
-            } label: { Label("Revelar en Finder", systemImage: "folder") }.disabled(selected == nil)
-                .help("Mostrar el enlace seleccionado en Finder.")
+            } label: { Label(L("Show in Finder"), systemImage: "folder") }.disabled(selected == nil)
+                .help(L("Show the selected link in Finder."))
             Button {
                 pendingDeletion = selected
-            } label: { Label("Eliminar enlace", systemImage: "trash") }.disabled(selected == nil || store.scanning)
-                .help("Pedir confirmación para eliminar solo el enlace y conservar el destino.")
+            } label: { Label(L("Delete Link"), systemImage: "trash") }.disabled(selected == nil || store.scanning)
+                .help(L("Ask before deleting only the link and keeping the target."))
         }
         .sheet(isPresented: $creating) {
             CreateLinkView { link, name in
@@ -197,36 +198,36 @@ struct ContentView: View {
                 selection = link.id
             }
         }
-        .alert("Guardar enlace en la lista", isPresented: Binding(
+        .alert(L("Save Link to List"), isPresented: Binding(
             get: { editing != nil }, set: { if !$0 { editing = nil } }
         ), presenting: editing) { link in
-            TextField("Nombre opcional", text: $label)
-            Button("Cancelar", role: .cancel) {}
-                .help("Descartar los cambios de nombre.")
-            Button("Guardar") {
+            TextField(L("Optional name"), text: $label)
+            Button(L("Cancel"), role: .cancel) {}
+                .help(L("Discard name changes."))
+            Button(L("Save")) {
                 store.register(link, name: label)
                 if !link.createdByApp { onlyCreated = false }
                 query = ""
                 selection = link.id
             }
-                .help("Recordar el enlace y su nombre al abrir la aplicación.")
+                .help(L("Remember the link and its name on launch."))
         } message: { link in
-            Text("El nombre solo cambia en la tabla. Si lo dejas vacío, se usará el del destino.\n" + link.url.path)
+            Text(L("Only the table name changes. Leave blank to use the target name.") + "\n" + link.url.path)
         }
-        .alert("No se pudo completar la operación", isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) {
-            Button("Aceptar") { store.error = nil }
-                .help("Cerrar el mensaje de error.")
+        .alert(L("Operation failed"), isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) {
+            Button(L("OK")) { store.error = nil }
+                .help(L("Close the error message."))
         } message: { Text(store.error ?? "") }
-        .alert("¿Eliminar el enlace simbólico?", isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } })) {
-            Button("Cancelar", role: .cancel) { pendingDeletion = nil }
-                .help("Conservar el enlace.")
-            Button("Eliminar enlace", role: .destructive) {
+        .alert(L("Delete symbolic link?"), isPresented: Binding(get: { pendingDeletion != nil }, set: { if !$0 { pendingDeletion = nil } })) {
+            Button(L("Cancel"), role: .cancel) { pendingDeletion = nil }
+                .help(L("Keep the link."))
+            Button(L("Delete Link"), role: .destructive) {
                 if let link = pendingDeletion { store.remove(link) }
                 pendingDeletion = nil
             }
-                .help("Eliminar solo el enlace sin enviarlo a la Papelera.")
+                .help(L("Delete only the link without moving it to the Trash."))
         } message: {
-            Text("Se eliminará únicamente \(pendingDeletion?.url.path ?? ""). El destino se conservará.")
+            Text(L("Only %@ will be deleted. The target will be kept.", pendingDeletion?.url.path ?? ""))
         }
     }
 }
