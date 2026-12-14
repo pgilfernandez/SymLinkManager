@@ -1,37 +1,43 @@
 # SymlinkManager
 
-Aplicación nativa para macOS 13 o posterior, escrita en SwiftUI y AppKit, sin dependencias externas.
+A native macOS 13+ app built with SwiftUI and AppKit, with no external dependencies. The interface is in Spanish.
 
-## Ejecutar
-
-Con las herramientas de Xcode instaladas:
+## Build and run
 
 ```sh
 swift build
 swift run SymlinkManager
 ```
 
-También puedes abrir `Package.swift` con Xcode, seleccionar el esquema **SymlinkManager** y ejecutar con **⌘R**.
+Alternatively, open `Package.swift` in Xcode, select the SymlinkManager scheme and press ⌘R.
 
-## Uso
+## Manage symbolic links
 
-- Pulsa **Escanear carpeta de usuario**. Se incluyen archivos ocultos, se excluye `~/Library` por defecto y no se recorren los destinos de enlaces simbólicos. Puedes incluir Library antes del escaneo o cancelar para ver los resultados parciales.
-- Filtra por nombre con el buscador. El punto verde indica un destino existente; el rojo, un destino roto o no accesible. **Comprobar destinos** actualiza su estado.
-- **Nuevo enlace** permite elegir la carpeta contenedora y un destino con selectores nativos, y escribir el nombre del enlace. No sobrescribe elementos existentes.
-- Selecciona una fila para **Revelar en Finder** o **Eliminar enlace**. La eliminación solicita confirmación, comprueba que la ruta siga siendo un symlink y usa `FileManager.default.removeItem(at:)` sobre esa ruta, sin resolver el destino. No mueve el enlace a la Papelera.
+- Scan your home folder, including hidden files. The scan skips `~/Library` by default and does not follow symbolic links. You can include Library or cancel to see partial results.
+- Filter by name. Green means the target exists. Red means it is missing or inaccessible. Recheck targets to refresh their status.
+- To create a new link, choose a parent folder and a target, then enter a name. Existing items are never overwritten in this mode.
+- Select a link to reveal it in Finder or delete it. After confirmation, the app checks that the path is still a symlink and calls `FileManager.default.removeItem(at:)` on the link itself. This bypasses the Trash. The check and removal are separate operations, so another process could change the path between them.
 
-macOS puede impedir leer carpetas protegidas. El estado muestra cuántas rutas no se pudieron inspeccionar; si necesitas acceso, revisa Ajustes del Sistema → Privacidad y seguridad para Terminal, Xcode o la aplicación que ejecute el proceso. Los resultados reflejan el momento del último escaneo o comprobación.
+The status bar reports inaccessible paths. If results are missing, check macOS Privacy & Security settings for the app, Terminal or Xcode. Links outside your home folder appear when created but are outside the scope of subsequent home scans.
 
-## Pruebas
+## Link two existing folders
+
+In the new link dialog, select the existing folders option. First choose the folder containing the files you want to use. Then choose the folder whose path should open those files. Review both paths, the backup location and the list of items before confirming.
+
+On supported file systems, the app atomically swaps the second folder with a symbolic link. Both paths now access the first folder. The previous second folder remains beside the link as a separate backup, including hidden files. Contents are never merged. For example, an existing `.htaccess` in the backup will no longer apply at the linked path.
+
+To undo the change, remove only the link and rename the backup to the previous folder name. Edits made through the link remain in the first folder.
+
+## Tests
 
 ```sh
 swift test
 ```
 
-Si las Command Line Tools no incluyen XCTest, ejecuta las pruebas con Xcode seleccionado para ese comando:
+If the selected Command Line Tools lack XCTest, use Xcode for this command.
 
 ```sh
 DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer swift test
 ```
 
-Las pruebas usan una carpeta temporal y cubren destinos relativos y rotos, exclusión de Library, creación sin sobrescritura y eliminación conservando el destino. La comprobación previa a la eliminación no constituye una operación atómica frente a modificaciones concurrentes por otros procesos.
+Tests use temporary directories to cover relative and broken links, Library exclusion, overwrite protection, target preservation, folder validation and backup recovery.
