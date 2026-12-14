@@ -100,8 +100,14 @@ struct ContentView: View {
     @State private var pendingDeletion: SymbolicLink?
     private var selected: SymbolicLink? { store.links.first { $0.id == selection } }
     private var filtered: [SymbolicLink] {
-        let matches = query.isEmpty ? store.links : store.links.filter {
-            $0.name.localizedCaseInsensitiveContains(query)
+        let terms = query.split(whereSeparator: { $0.isWhitespace }).map(String.init)
+        let matches = terms.isEmpty ? store.links : store.links.filter { link in
+            let path = link.url.path
+            return terms.allSatisfy { term in
+                link.name.localizedCaseInsensitiveContains(term)
+                    || path.localizedCaseInsensitiveContains(term)
+                    || link.destination.localizedCaseInsensitiveContains(term)
+            }
         }
         return sortOrder.isEmpty ? matches : matches.sorted(using: sortOrder)
     }
@@ -153,7 +159,7 @@ struct ContentView: View {
             Text(store.status).font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
         }
         .padding()
-        .searchable(text: $query, prompt: "Filtrar por nombre")
+        .searchable(text: $query, prompt: "Filtrar por nombre o ruta")
         .navigationTitle("SymlinkManager")
         .toolbar {
             Button {

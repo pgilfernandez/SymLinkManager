@@ -16,13 +16,13 @@ Run `Scripts/build-app.sh` to package the release executable and icon as `.build
 ## Manage symbolic links
 
 - Scan your home folder, including hidden files. The scan skips `~/Library` by default and does not follow symbolic links. You can include Library or cancel to see partial results.
-- Filter by name. Green means the target exists. Red means it is missing or inaccessible. Recheck targets to refresh their status.
+- Filter by display name, link path or target path. Each search term can match a different column, regardless of case. Green means the target exists. Red means it is missing or inaccessible. Recheck targets to refresh their status.
 - To create a new link, choose a parent folder and a target, then optionally enter a name. The default is the target name. Existing items are never overwritten in this mode.
 - Select a link to reveal it in Finder or delete it. After confirmation, the app checks that the path is still a symlink and calls `FileManager.default.removeItem(at:)` on the link itself. This bypasses the Trash. The check and removal are separate operations, so another process could change the path between them.
 
 The status bar reports inaccessible paths. If results are missing, check macOS Privacy & Security settings for the app, Terminal or Xcode. The app remembers links created in either mode in local preferences. On launch it checks only saved paths. Scans merge saved links, including those outside the home folder, without duplicates.
 
-Use the existing link picker to register links from earlier versions, or select a row and click the pencil to remember it. An optional display name changes only the table label for existing links and folder replacements. Leave it blank to use the target name. Search and sorting use the displayed name.
+Use the existing link picker to register links from earlier versions, or select a row and click the pencil to remember it. An optional display name changes only the table label for existing links and folder replacements. Leave it blank to use the target name. Click a column header to sort by that column.
 
 ## Link two existing folders
 
