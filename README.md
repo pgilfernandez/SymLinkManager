@@ -16,6 +16,7 @@ Run `Scripts/build-app.sh` to package the release executable and icon as `.build
 ## Manage symbolic links
 
 - Scan your home folder, including hidden files. The scan skips `~/Library` by default and does not follow symbolic links. You can include Library or cancel to see partial results.
+- Use the checkbox below the table to show only links created by this app. Imported links and entries saved before origin tracking remain visible in the full list.
 - Filter by display name, link path or target path. Each search term can match a different column, regardless of case. Green means the target exists. Red means it is missing or inaccessible. Recheck targets to refresh their status.
 - To create a new link, choose a parent folder and a target, then optionally enter a name. The default is the target name. Existing items are never overwritten in this mode.
 - Select a link to reveal it in Finder or delete it. After confirmation, the app checks that the path is still a symlink and calls `FileManager.default.removeItem(at:)` on the link itself. This bypasses the Trash. The check and removal are separate operations, so another process could change the path between them.

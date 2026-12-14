@@ -5,6 +5,7 @@ public struct SymbolicLink: Identifiable, Hashable, Sendable {
     public let url: URL
     public let destination: String
     public let destinationExists: Bool
+    public internal(set) var createdByApp = false
     var displayName: String? = nil
     public var name: String { displayName ?? url.lastPathComponent }
 }

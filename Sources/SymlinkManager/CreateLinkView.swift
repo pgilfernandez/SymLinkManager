@@ -55,6 +55,7 @@ struct CreateLinkView: View {
                         Text("Carpeta del enlace")
                         Spacer()
                         Button("Seleccionar…") { directory = choose(directoryOnly: true) ?? directory }
+                            .help("Elegir dónde se creará el nuevo enlace.")
                     }
                     Text(directory?.path ?? "Sin seleccionar").foregroundStyle(.secondary).textSelection(.enabled)
                     HStack {
@@ -65,6 +66,7 @@ struct CreateLinkView: View {
                                 target = chosen
                             }
                         }
+                            .help("Elegir el archivo o la carpeta que abrirá el enlace.")
                     }
                     Text(target?.path ?? "Sin seleccionar").foregroundStyle(.secondary).textSelection(.enabled)
                 }
@@ -73,13 +75,17 @@ struct CreateLinkView: View {
             HStack {
                 Spacer()
                 Button("Cancelar") { dismiss() }.keyboardShortcut(.cancelAction)
+                    .help("Cerrar el formulario sin crear el enlace.")
                 if plan != nil {
                     Button("Volver") { plan = nil; error = nil }
+                        .help("Cambiar las carpetas o el nombre antes de vincular.")
                     Button("Eliminar contenido y vincular", role: .destructive) { create() }
+                        .help("Borrar definitivamente el contenido de la segunda carpeta y sustituirla por un enlace.")
                 } else {
                     Button(existing ? "Revisar cambios…" : "Crear enlace") { create() }
                         .keyboardShortcut(.defaultAction)
                         .disabled(directory == nil || target == nil)
+                        .help(existing ? "Ver qué se eliminará antes de confirmar." : "Crear el enlace en la carpeta elegida sin sobrescribir archivos.")
                 }
             }
         }.padding(24).frame(width: 560)
@@ -96,6 +102,7 @@ struct CreateLinkView: View {
                         error = nil
                     }
                 }
+                    .help("Seleccionar: " + title)
             }
             Text(path.wrappedValue?.path ?? "Sin seleccionar").foregroundStyle(.secondary)
         }
