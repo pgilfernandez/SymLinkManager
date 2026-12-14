@@ -11,6 +11,8 @@ swift run SymlinkManager
 
 Alternatively, open `Package.swift` in Xcode, select the SymlinkManager scheme and press ⌘R.
 
+Run `Scripts/build-app.sh` to package the release executable and icon as `.build/SymlinkManager.app` with a local ad hoc signature. After editing `Assets/AppIcon.svg`, run `Scripts/build-app.sh --refresh-icon` to regenerate the bundled ICNS using `rsvg-convert` and macOS `iconutil`.
+
 ## Manage symbolic links
 
 - Scan your home folder, including hidden files. The scan skips `~/Library` by default and does not follow symbolic links. You can include Library or cancel to see partial results.
