@@ -5,7 +5,8 @@ public struct SymbolicLink: Identifiable, Hashable, Sendable {
     public let url: URL
     public let destination: String
     public let destinationExists: Bool
-    public var name: String { url.lastPathComponent }
+    var displayName: String? = nil
+    public var name: String { displayName ?? url.lastPathComponent }
 }
 
 public struct ScanResult: Sendable {
@@ -67,6 +68,7 @@ public enum SymlinkService {
 
     @discardableResult
     public static func create(name: String, directory: URL, target: URL) throws -> SymbolicLink {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? target.lastPathComponent : name
         guard !name.isEmpty, name != ".", name != "..", !name.contains("/"), !name.contains("\0") else {
             throw LinkError.invalidName
         }

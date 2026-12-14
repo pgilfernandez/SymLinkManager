@@ -10,7 +10,7 @@ struct CreateLinkView: View {
     @State private var error: String?
     @State private var existing = false
     @State private var plan: FolderLink?
-    let onCreated: (SymbolicLink) -> Void
+    let onCreated: (SymbolicLink, String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -20,6 +20,7 @@ struct CreateLinkView: View {
                 Text("Vincular carpetas existentes").tag(true)
             }.pickerStyle(.segmented).labelsHidden()
             .onChange(of: existing) { _ in
+                name = ""
                 directory = nil
                 target = nil
                 error = nil
@@ -40,12 +41,16 @@ struct CreateLinkView: View {
                     }.frame(height: 90)
                 }
             } else if existing {
+                TextField("Nombre en la tabla (opcional)", text: $name,
+                          prompt: Text(target?.lastPathComponent ?? "Nombre de la carpeta original"))
+                    .textFieldStyle(.roundedBorder)
+                Text("El nombre solo cambia cómo se muestra el enlace en la tabla.").font(.caption)
                 folder("Carpeta original · conserva los archivos activos", $target)
                 folder("Carpeta que se sustituirá por un enlace", $directory)
                 Text("Ambas rutas abrirán la carpeta original. Revisa qué se eliminará antes de confirmar.").foregroundStyle(.secondary)
             } else {
                 Form {
-                    TextField("Nombre del enlace", text: $name)
+                    TextField("Nombre del enlace (opcional)", text: $name, prompt: Text(target?.lastPathComponent ?? "Nombre del destino"))
                     HStack {
                         Text("Carpeta del enlace")
                         Spacer()
@@ -58,7 +63,6 @@ struct CreateLinkView: View {
                         Button("Seleccionar…") {
                             if let chosen = choose(directoryOnly: false) {
                                 target = chosen
-                                if name.isEmpty { name = chosen.lastPathComponent }
                             }
                         }
                     }
@@ -75,7 +79,7 @@ struct CreateLinkView: View {
                 } else {
                     Button(existing ? "Revisar cambios…" : "Crear enlace") { create() }
                         .keyboardShortcut(.defaultAction)
-                        .disabled((!existing && name.isEmpty) || directory == nil || target == nil)
+                        .disabled(directory == nil || target == nil)
                 }
             }
         }.padding(24).frame(width: 560)
@@ -130,7 +134,7 @@ struct CreateLinkView: View {
             } else {
                 link = try SymlinkService.create(name: name, directory: directory, target: target)
             }
-            onCreated(link)
+            onCreated(link, name)
             dismiss()
         } catch { self.error = error.localizedDescription }
     }
